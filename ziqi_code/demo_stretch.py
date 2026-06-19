@@ -71,38 +71,14 @@ from semantic_digital_twin.world_description.connections import (
 )
 
 
-def _coraplex_resource(*parts) -> str:
-    """Locate ``<repo>/coraplex/resources/<*parts>`` by walking up from this file.
+def _local_resource(*parts) -> str:
+    """Locate a resource bundled next to this script under ``ziqi_code/resources/<*parts>``.
 
-    Robust to where this script lives (it was moved into ``ziqi_code/``).
+    Everything the demo loads ships in ``ziqi_code/resources/``: ``mjcf/apartment.xml`` and
+    ``urdf/apartment.urdf`` for the apartment, and ``objects/`` for the STL objects.
     """
-    here = os.path.dirname(os.path.abspath(__file__))
-    while here != os.path.dirname(here):  # stop at the filesystem root
-        resources = os.path.join(here, "coraplex", "resources")
-        if os.path.isdir(resources):
-            return os.path.join(resources, *parts)
-        here = os.path.dirname(here)
-    raise FileNotFoundError(
-        "Could not find coraplex/resources above " + os.path.abspath(__file__)
-    )
-
-
-def _sdt_resource(*parts) -> str:
-    """Locate ``<repo>/semantic_digital_twin/resources/<*parts>`` by walking up from this file.
-
-    Mirrors ``_coraplex_resource`` but for the ``semantic_digital_twin`` package's resources,
-    where the apartment descriptions live (``resources/urdf/apartment.urdf`` for RViz and
-    ``resources/mjcf/apartment.xml`` for MuJoCo).
-    """
-    here = os.path.dirname(os.path.abspath(__file__))
-    while here != os.path.dirname(here):  # stop at the filesystem root
-        resources = os.path.join(here, "semantic_digital_twin", "resources")
-        if os.path.isdir(resources):
-            return os.path.join(resources, *parts)
-        here = os.path.dirname(here)
-    raise FileNotFoundError(
-        "Could not find semantic_digital_twin/resources above "
-        + os.path.abspath(__file__)
+    return os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "resources", *parts
     )
 
 
@@ -165,21 +141,21 @@ def setup_world_stretch(sim: str = "rviz") -> World:
     """Same apartment + milk/cereal scene as ``coraplex.testing.setup_world`` but with a Stretch
     (on a ``DifferentialDrive`` base) instead of the hardcoded PR2.
 
-    The apartment is loaded from the ``semantic_digital_twin`` resources in the description format
+    The apartment is loaded from the bundled ``ziqi_code/resources`` in the description format
     that matches the selected engine: the URDF (``resources/urdf/apartment.urdf``) for
     ``--sim rviz`` and the MJCF (``resources/mjcf/apartment.xml``) for ``--sim mujoco``.
     """
     if sim == "mujoco":
         apartment_world = MJCFParser(
-            _sdt_resource("mjcf", "apartment.xml")
+            _local_resource("mjcf", "apartment.xml")
         ).parse()
     else:  # rviz (default)
         apartment_world = URDFParser.from_file(
-            _sdt_resource("urdf", "apartment.urdf")
+            _local_resource("urdf", "apartment.urdf")
         ).parse()
-    milk_world = STLParser(_coraplex_resource("objects", "milk.stl")).parse()
+    milk_world = STLParser(_local_resource("objects", "milk.stl")).parse()
     cereal_world = STLParser(
-        _coraplex_resource("objects", "breakfast_cereal.stl")
+        _local_resource("objects", "breakfast_cereal.stl")
     ).parse()
     apartment_world.merge_world(milk_world)
     apartment_world.merge_world(cereal_world)
@@ -233,8 +209,8 @@ args, _ = parser.parse_known_args()
 
 world = setup_world_stretch(args.sim)
 
-spoon = STLParser(_coraplex_resource("objects", "spoon.stl")).parse()
-bowl = STLParser(_coraplex_resource("objects", "bowl.stl")).parse()
+spoon = STLParser(_local_resource("objects", "spoon.stl")).parse()
+bowl = STLParser(_local_resource("objects", "bowl.stl")).parse()
 
 with world.modify_world():
     world.merge_world_at_pose(
